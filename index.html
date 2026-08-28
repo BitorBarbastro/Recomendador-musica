@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f172a">
+  
+  <title>Selección de Música</title>
+  
+  <!-- Enlace al Manifest e Icono Apple -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3844/3844724.png">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex items-center justify-center p-3 select-none">
+
+  <div id="app" class="w-full max-w-md bg-slate-800 rounded-2xl p-5 shadow-2xl border border-slate-700 text-center relative my-auto">
+    
+    <!-- PANTALLA DE REPRODUCCIÓN -->
+    <div v-if="!terminado && !mostrandoBuscador && cancionActual">
+      
+      <div class="flex items-center justify-between mb-4 bg-slate-900/60 p-2 rounded-xl border border-slate-700/50">
+        <div class="flex items-center space-x-2 pl-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="text-xs font-semibold text-slate-300">
+            {{ aceptadas.length }} guardadas
+          </span>
+        </div>
+        
+        <div class="flex gap-2">
+          <button 
+            @click="mostrandoBuscador = true" 
+            class="text-xs bg-slate-700 hover:bg-slate-600 font-bold px-3 py-2 rounded-lg transition shadow flex items-center gap-1 active:scale-95"
+          >
+            🔍 <span class="hidden sm:inline">Buscar</span>
+          </button>
+          
+          <button 
+            v-if="aceptadas.length > 0" 
+            @click="terminado = true" 
+            class="text-xs bg-indigo-600 hover:bg-indigo-500 font-bold px-3 py-2 rounded-lg transition shadow flex items-center gap-1 active:scale-95 text-indigo-100"
+          >
+            📋 Lista ({{ aceptadas.length }})
+          </button>
+        </div>
+      </div>
+
+      <div class="relative w-48 h-48 mx-auto mb-4">
+        <img :src="cancionActual.artwork" class="w-full h-full rounded-2xl shadow-xl object-cover border border-slate-700">
+      </div>
+      
+      <div class="px-2 mb-4">
+        <h2 class="text-lg font-bold truncate text-slate-100">{{ cancionActual.trackName }}</h2>
+        <p class="text-sm text-slate-400 truncate mt-0.5">{{ cancionActual.artistName }}</p>
+      </div>
+
+      <audio 
+        ref="audioPlayer" 
+        :src="cancionActual.previewUrl" 
+        autoplay 
+        controls 
+        @volumechange="guardarVolumen"
+        @loadedmetadata="aplicarVolumen"
+        @play="aplicarVolumen"
+        class="w-full mb-5 rounded-lg"
+      ></audio>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button 
+          @click="responder(false)" 
+          class="bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white font-bold py-4 rounded-xl text-base transition shadow-lg flex items-center justify-center gap-2 active:scale-95"
+        >
+          <span>✖</span>
+          <span>Descartar</span>
+        </button>
+        <button 
+          @click="responder(true)" 
+          class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold py-4 rounded-xl text-base transition shadow-lg flex items-center justify-center gap-2 active:scale-95"
+        >
+          <span>✔</span>
+          <span>Me gusta</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PANTALLA DE BÚSQUEDA -->
+    <div v-else-if="mostrandoBuscador" class="py-1">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-base font-bold text-slate-200">Buscar canción</h3>
+        <button 
+          @click="mostrandoBuscador = false" 
+          class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-slate-300 font-semibold transition"
+        >
+          ✕ Cerrar
+        </button>
+      </div>
+
+      <form @submit.prevent="ejecutarBusquedaManual" class="flex gap-2 mb-4">
+        <input 
+          v-model="textoBusqueda" 
+          type="text" 
+          placeholder="Artista o canción..." 
+          class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-indigo-500 text-white placeholder-slate-500"
+        >
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 font-bold px-4 py-2.5 rounded-xl text-sm transition active:scale-95">
+          Buscar
+        </button>
+      </form>
+
+      <div class="max-h-64 overflow-y-auto space-y-2 pr-1 text-left">
+        <div 
+          v-for="item in resultadosBusqueda" 
+          :key="item.trackId" 
+          class="bg-slate-900 p-2.5 rounded-xl flex justify-between items-center border border-slate-700/70"
+        >
+          <div class="truncate mr-2">
+            <p class="text-xs font-bold text-slate-200 truncate">{{ item.trackName }}</p>
+            <p class="text-[11px] text-slate-400 truncate">{{ item.artistName }}</p>
+          </div>
+          <button 
+            @click="cargarEnReproductor(item)" 
+            class="bg-indigo-600 hover:bg-indigo-500 text-xs font-bold px-3 py-1.5 rounded-lg transition flex-shrink-0 active:scale-95"
+          >
+            ▶ Escuchar
+          </button>
+        </div>
+        <p v-if="buscando" class="text-xs text-slate-500 text-center py-6 animate-pulse">Buscando en iTunes...</p>
+        <p v-if="!buscando && resultadosBusqueda.length === 0 && textoBusqueda" class="text-xs text-slate-500 text-center py-6">Sin resultados</p>
+      </div>
+    </div>
+
+    <!-- PANTALLA FINAL / EXPORTACIÓN -->
+    <div v-else-if="terminado" class="py-1">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-bold text-emerald-400">Canciones Guardadas</h2>
+        <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-2.5 py-1 rounded-full font-bold">
+          Total: {{ aceptadas.length }}
+        </span>
+      </div>
+
+      <div class="max-h-60 overflow-y-auto space-y-2 mb-4 text-left pr-1">
+        <div 
+          v-for="item in aceptadas" 
+          :key="item.trackId" 
+          class="bg-slate-900 p-2.5 rounded-xl flex justify-between items-center border border-slate-700/70"
+        >
+          <div class="truncate mr-2">
+            <p class="text-xs font-bold text-slate-200 truncate">{{ item.trackName }}</p>
+            <p class="text-[11px] text-slate-400 truncate">{{ item.artistName }}</p>
+          </div>
+          <button 
+            @click="eliminarDeAceptadas(item.trackId)" 
+            class="bg-rose-950/80 hover:bg-rose-900 border border-rose-800/50 text-rose-300 font-bold px-2.5 py-1 text-xs rounded-lg transition flex-shrink-0 active:scale-95"
+            title="Eliminar de la lista"
+          >
+            ✕
+          </button>
+        </div>
+        <p v-if="aceptadas.length === 0" class="text-xs text-slate-500 text-center py-6">La lista está vacía.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mb-4">
+        <button 
+          @click="copiarLista" 
+          :disabled="aceptadas.length === 0"
+          class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 font-bold py-3 rounded-xl text-xs transition shadow-lg active:scale-95"
+        >
+          📋 Copiar Lista
+        </button>
+        <button 
+          @click="descargarArchivoTxt" 
+          :disabled="aceptadas.length === 0"
+          class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 font-bold py-3 rounded-xl text-xs transition shadow-lg active:scale-95"
+        >
+          📥 Descargar .txt
+        </button>
+      </div>
+
+      <div class="flex justify-between items-center pt-2 border-t border-slate-700/60">
+        <button 
+          @click="terminado = false" 
+          class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold px-3 py-2 rounded-lg transition active:scale-95"
+        >
+          ◀ Volver a elegir
+        </button>
+        <button 
+          @click="reiniciar" 
+          class="text-xs text-rose-400 hover:text-rose-300 font-semibold px-2 py-2 transition"
+        >
+          🗑 Reiniciar lista
+        </button>
+      </div>
+    </div>
+
+    <!-- CARGANDO O ERROR -->
+    <div v-else class="py-12 flex flex-col items-center justify-center">
+      <template v-if="errorCarga">
+        <p class="text-rose-400 text-sm mb-4">No se pudo obtener una nueva canción.</p>
+        <button @click="SiguienteCancion" class="bg-indigo-600 hover:bg-indigo-500 font-bold px-4 py-2.5 rounded-xl text-xs transition active:scale-95">
+          🔄 Reintentar
+        </button>
+      </template>
+      <template v-else>
+        <div class="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3 mx-auto"></div>
+        <p class="text-slate-400 text-xs animate-pulse">Buscando siguiente canción...</p>
+      </template>
+    </div>
+
+  </div>
+
+  <script>
+    // Registro del Service Worker para PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => console.log('Service Worker registrado:', reg.scope))
+          .catch(err => console.warn('Error registrando Service Worker:', err));
+      });
+    }
+
+    const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
+
+    createApp({
+      setup() {
+        const semillas = [
+          "Lady Gaga", 
+          "Pereza", 
+          "Celtas Cortos", 
+          "Belinda Carlisle", 
+          "Mägo de Oz", 
+          "Pet Shop Boys", 
+          "Bruce Springsteen", 
+          "Nena Daconte", 
+          "El Canto del Loco", 
+          "Coldplay", 
+          "David Bowie", 
+          "ABBA", 
+          "Blondie", 
+          "Madonna", 
+          "Cher", 
+          "Amaral", 
+          "Adele", 
+          "La Oreja de Van Gogh"
+        ];
+        
+        const aceptadas = ref(JSON.parse(localStorage.getItem('canciones_aceptadas') || '[]'));
+        const rechazadas = ref(JSON.parse(localStorage.getItem('canciones_rechazadas') || '[]'));
+        
+        const cancionActual = ref(null);
+        const terminado = ref(false);
+        const mostrandoBuscador = ref(false);
+        const textoBusqueda = ref('');
+        const resultadosBusqueda = ref([]);
+        const buscando = ref(false);
+        const errorCarga = ref(false);
+        const audioPlayer = ref(null);
+
+        const nivelVolumen = ref(parseFloat(localStorage.getItem('volumen_reproductor') ?? '0.5'));
+
+        const guardarVolumen = () => {
+          if (audioPlayer.value) {
+            nivelVolumen.value = audioPlayer.value.volume;
+            localStorage.setItem('volumen_reproductor', nivelVolumen.value.toString());
+          }
+        };
+
+        const aplicarVolumen = () => {
+          if (audioPlayer.value) {
+            audioPlayer.value.volume = nivelVolumen.value;
+          }
+        };
+
+        watch(cancionActual, () => {
+          nextTick(() => {
+            aplicarVolumen();
+          });
+        });
+
+        const fetchConTimeout = async (url, timeoutMs = 4000) => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
+          try {
+            const res = await fetch(url, { signal: controller.signal });
+            clearTimeout(timer);
+            return res;
+          } catch (e) {
+            clearTimeout(timer);
+            throw e;
+          }
+        };
+
+        const buscarCancion = async (termino) => {
+          try {
+            const res = await fetchConTimeout(
+              `https://itunes.apple.com/search?term=${encodeURIComponent(termino)}&entity=song&attribute=artistTerm&limit=25`
+            );
+            const data = await res.json();
+            
+            if (!data.results) return null;
+
+            const candidatas = data.results.filter(item => 
+              !aceptadas.value.some(a => a.trackId === item.trackId) &&
+              !rechazadas.value.some(r => r.trackId === item.trackId) &&
+              item.previewUrl
+            );
+
+            if (candidatas.length > 0) {
+              return candidatas[Math.floor(Math.random() * candidatas.length)];
+            }
+          } catch (e) {
+            console.warn(`Error o timeout consultando iTunes para artista: ${termino}`, e);
+          }
+          return null;
+        };
+
+        const ejecutarBusquedaManual = async () => {
+          if (!textoBusqueda.value.trim()) return;
+          buscando.value = true;
+          resultadosBusqueda.value = [];
+
+          try {
+            const res = await fetchConTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(textoBusqueda.value)}&entity=song&limit=25`);
+            const data = await res.json();
+            resultadosBusqueda.value = (data.results || []).filter(item => 
+              !aceptadas.value.some(a => a.trackId === item.trackId) &&
+              item.previewUrl
+            );
+          } catch (e) {
+            console.error("Error en búsqueda manual", e);
+          } finally {
+            buscando.value = false;
+          }
+        };
+
+        const cargarEnReproductor = (item) => {
+          cancionActual.value = {
+            trackId: item.trackId,
+            trackName: item.trackName,
+            artistName: item.artistName,
+            previewUrl: item.previewUrl,
+            artwork: item.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '400x400bb') : ''
+          };
+          mostrandoBuscador.value = false;
+        };
+
+        const SiguienteCancion = async () => {
+          cancionActual.value = null;
+          errorCarga.value = false;
+
+          let tema = null;
+          let intentos = 0;
+          const maxIntentos = 5;
+
+          const n = aceptadas.value.length;
+          const probabilidadAceptadas = 0.95 * (1 - Math.exp(-0.06 * n));
+
+          while (!tema && intentos < maxIntentos) {
+            intentos++;
+            let terminoBusqueda = "";
+
+            if (n > 0 && Math.random() < probabilidadAceptadas) {
+              const cancionAzar = aceptadas.value[Math.floor(Math.random() * aceptadas.value.length)];
+              terminoBusqueda = cancionAzar.artistName;
+            } else {
+              terminoBusqueda = semillas[Math.floor(Math.random() * semillas.length)];
+            }
+
+            tema = await buscarCancion(terminoBusqueda);
+          }
+
+          if (!tema) {
+            const semillasShuffled = [...semillas].sort(() => 0.5 - Math.random());
+            for (const semilla of semillasShuffled) {
+              tema = await buscarCancion(semilla);
+              if (tema) break;
+            }
+          }
+
+          if (tema) {
+            cancionActual.value = {
+              trackId: tema.trackId,
+              trackName: tema.trackName,
+              artistName: tema.artistName,
+              previewUrl: tema.previewUrl,
+              artwork: tema.artworkUrl100 ? tema.artworkUrl100.replace('100x100bb', '400x400bb') : ''
+            };
+          } else {
+            errorCarga.value = true;
+          }
+        };
+
+        const responder = (acepta) => {
+          if (!cancionActual.value) return;
+
+          if (acepta) {
+            aceptadas.value.push(cancionActual.value);
+            localStorage.setItem('canciones_aceptadas', JSON.stringify(aceptadas.value));
+          } else {
+            rechazadas.value.push(cancionActual.value);
+            localStorage.setItem('canciones_rechazadas', JSON.stringify(rechazadas.value));
+          }
+          
+          SiguienteCancion();
+        };
+
+        const eliminarDeAceptadas = (trackId) => {
+          aceptadas.value = aceptadas.value.filter(item => item.trackId !== trackId);
+          localStorage.setItem('canciones_aceptadas', JSON.stringify(aceptadas.value));
+        };
+
+        const listaFormateada = computed(() => {
+          return aceptadas.value.map(c => `${c.artistName} - ${c.trackName}`).join('\n');
+        });
+
+        const copiarLista = () => {
+          if (!listaFormateada.value) return;
+          navigator.clipboard.writeText(listaFormateada.value);
+          alert("¡Lista copiada al portapapeles!");
+        };
+
+        const descargarArchivoTxt = () => {
+          if (!listaFormateada.value) return;
+          const blob = new Blob([listaFormateada.value], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const enlace = document.createElement('a');
+          enlace.href = url;
+          enlace.download = 'lista_canciones.txt';
+          document.body.appendChild(enlace);
+          enlace.click();
+          document.body.removeChild(enlace);
+          URL.revokeObjectURL(url);
+        };
+
+        const reiniciar = () => {
+          if (confirm("¿Seguro que quieres borrar la lista guardada y empezar de cero?")) {
+            localStorage.removeItem('canciones_aceptadas');
+            localStorage.removeItem('canciones_rechazadas');
+            aceptadas.value = [];
+            rechazadas.value = [];
+            terminado.value = false;
+            SiguienteCancion();
+          }
+        };
+
+        onMounted(() => {
+          SiguienteCancion();
+        });
+
+        return {
+          cancionActual,
+          aceptadas,
+          terminado,
+          mostrandoBuscador,
+          textoBusqueda,
+          resultadosBusqueda,
+          buscando,
+          errorCarga,
+          SiguienteCancion,
+          ejecutarBusquedaManual,
+          cargarEnReproductor,
+          responder,
+          eliminarDeAceptadas,
+          listaFormateada,
+          copiarLista,
+          descargarArchivoTxt,
+          reiniciar,
+          audioPlayer,
+          guardarVolumen,
+          aplicarVolumen
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
