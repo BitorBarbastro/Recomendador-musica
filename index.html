@@ -18,44 +18,125 @@
 </head>
 <body class="bg-slate-900 text-white min-h-screen flex items-center justify-center p-3 select-none">
 
-  <div id="app" class="w-full max-w-md bg-slate-800 rounded-2xl p-5 shadow-2xl border border-slate-700 text-center relative my-auto">
+  <div id="app" class="w-full max-w-md bg-slate-800 rounded-2xl p-5 shadow-2xl border border-slate-700 text-center relative my-auto overflow-hidden">
     
-    <!-- CABECERA PRINCIPAL (Siempre visible salvo en el buscador) -->
-    <div v-if="!mostrandoBuscador" class="flex items-center justify-between mb-4 bg-slate-900/60 p-2 rounded-xl border border-slate-700/50">
-      <div class="flex items-center space-x-2 pl-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="text-xs font-semibold text-slate-300">
-          {{ aceptadas.length }} guardadas
-        </span>
+    <!-- NOTIFICACIÓN DE PIVOTE -->
+    <transition enter-active-class="transition duration-300 ease-out" enter-from-class="transform -translate-y-4 opacity-0" enter-to-class="transform translate-y-0 opacity-100" leave-active-class="transition duration-200 ease-in" leave-from-class="transform translate-y-0 opacity-100" leave-to-class="transform -translate-y-4 opacity-0">
+      <div v-if="mensajePivote" class="absolute top-2 left-2 right-2 z-50 bg-indigo-600/90 backdrop-blur-md text-white text-xs font-semibold py-2 px-3 rounded-xl border border-indigo-400/30 shadow-lg flex items-center justify-center gap-2">
+        <span>🔄</span>
+        <span>{{ mensajePivote }}</span>
       </div>
-      
-      <div class="flex gap-2">
+    </transition>
+
+    <!-- CABECERA PRINCIPAL -->
+    <div v-if="!mostrandoBuscador && !mostrandoSemillas && !mostrandoBloqueados && !mostrandoAjustes" class="mb-4 bg-slate-900/60 p-1.5 rounded-xl border border-slate-700/50">
+      <div class="grid grid-cols-5 gap-1 w-full">
+        
+        <!-- BOTÓN SEMILLAS (Tono verde/esmeralda) -->
+        <button 
+          @click="mostrandoSemillas = true" 
+          class="text-xs bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/40 font-bold px-1 py-2 rounded-lg transition shadow flex items-center justify-center gap-1 active:scale-95 text-emerald-300 min-w-0"
+          title="Editar Semillas"
+        >
+          <span>🌱</span>
+          <span class="hidden sm:inline truncate">Semillas</span>
+          <span class="text-[10px] bg-emerald-900/80 text-emerald-200 px-1.5 py-0.5 rounded-full border border-emerald-700/50 font-normal shrink-0">{{ semillas.length }}</span>
+        </button>
+
+        <!-- BOTÓN BUSCAR (Tono azul/cyan) -->
         <button 
           @click="mostrandoBuscador = true" 
-          class="text-xs bg-slate-700 hover:bg-slate-600 font-bold px-3 py-2 rounded-lg transition shadow flex items-center gap-1 active:scale-95"
+          class="text-xs bg-sky-950/40 hover:bg-sky-900/50 border border-sky-800/40 font-bold px-1 py-2 rounded-lg transition shadow flex items-center justify-center gap-1 active:scale-95 text-sky-300 min-w-0"
+          title="Buscar"
         >
-          🔍 <span class="hidden sm:inline">Buscar</span>
+          <span>🔍</span>
+          <span class="hidden sm:inline truncate">Buscar</span>
+        </button>
+
+        <!-- BOTÓN BLOQUEADOS (Tono rojo/rosa) -->
+        <button 
+          @click="mostrandoBloqueados = true" 
+          class="text-xs bg-rose-950/40 hover:bg-rose-900/50 border border-rose-800/40 font-bold px-1 py-2 rounded-lg transition shadow flex items-center justify-center gap-1 active:scale-95 text-rose-300 min-w-0"
+          title="Artistas bloqueados"
+        >
+          <span>🚫</span>
+          <span class="hidden sm:inline truncate">Bloqueados</span>
+          <span class="text-[10px] bg-rose-900/80 text-rose-200 px-1.5 py-0.5 rounded-full border border-rose-700/50 font-normal shrink-0">{{ artistasBloqueados.length }}</span>
         </button>
         
+        <!-- BOTÓN LISTA (Tono índigo/violeta) -->
         <button 
           @click="terminado = !terminado" 
-          class="text-xs bg-indigo-600 hover:bg-indigo-500 font-bold px-3 py-2 rounded-lg transition shadow flex items-center gap-1 active:scale-95 text-indigo-100"
+          class="text-xs bg-indigo-950/40 hover:bg-indigo-900/50 border border-indigo-800/40 font-bold px-1 py-2 rounded-lg transition shadow flex items-center justify-center gap-1 active:scale-95 text-indigo-300 min-w-0"
         >
-          <template v-if="!terminado">📋 Lista ({{ aceptadas.length }})</template>
-          <template v-else>◀ Volver</template>
+          <template v-if="!terminado">
+            <span>📋</span>
+            <span class="hidden sm:inline truncate">Lista</span>
+            <span class="text-[10px] bg-emerald-500 text-slate-950 px-1.5 py-0.5 rounded-full font-extrabold shrink-0">{{ aceptadas.length }}</span>
+          </template>
+          <template v-else>
+            <span>◀</span>
+            <span class="hidden sm:inline truncate">Volver</span>
+          </template>
         </button>
+
+        <!-- BOTÓN AJUSTES (Tono neutro) -->
+        <button 
+          @click="mostrandoAjustes = true" 
+          class="text-xs bg-slate-800/80 hover:bg-slate-700/80 border border-slate-600/50 font-bold px-1 py-2 rounded-lg transition shadow flex items-center justify-center gap-1 active:scale-95 text-slate-300 min-w-0"
+          title="Ajustes y Configuración"
+        >
+          <span>⚙️</span>
+          <span class="hidden sm:inline truncate">Ajustes</span>
+        </button>
+
       </div>
     </div>
 
     <!-- PANTALLA DE REPRODUCCIÓN -->
-    <div v-if="!terminado && !mostrandoBuscador && cancionActual && !errorCarga">
-      <div class="relative w-48 h-48 mx-auto mb-4">
+    <div v-if="!terminado && !mostrandoBuscador && !mostrandoSemillas && !mostrandoBloqueados && !mostrandoAjustes && cancionActual && !errorCarga">
+      <div class="relative w-48 h-48 mx-auto mb-3">
         <img :src="cancionActual.artwork" class="w-full h-full rounded-2xl shadow-xl object-cover border border-slate-700">
       </div>
       
-      <div class="px-2 mb-4">
+      <div class="mb-2 flex items-center justify-center gap-2">
+        <span class="inline-block bg-slate-900/80 border border-slate-700 text-indigo-300 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
+          {{ cancionActual.origen }}
+        </span>
+        <!-- Botón rápido para bloquear artista actual -->
+        <button 
+          @click="bloquearArtistaActual" 
+          class="bg-slate-900/80 hover:bg-rose-950/80 border border-slate-700 hover:border-rose-800 text-slate-400 hover:text-rose-300 text-[10px] font-semibold px-2 py-0.5 rounded-full transition"
+          title="Bloquear este artista"
+        >
+          🚫 Bloquear artista
+        </button>
+      </div>
+
+      <div class="px-2 mb-2">
         <h2 class="text-lg font-bold truncate text-slate-100">{{ cancionActual.trackName }}</h2>
         <p class="text-sm text-slate-400 truncate mt-0.5">{{ cancionActual.artistName }}</p>
+        <p v-if="cancionActual.year || cancionActual.primaryGenreName" class="text-[11px] text-slate-500 mt-1">
+          <span v-if="cancionActual.primaryGenreName">{{ cancionActual.primaryGenreName }}</span>
+          <span v-if="cancionActual.primaryGenreName && cancionActual.year"> • </span>
+          <span v-if="cancionActual.year">{{ cancionActual.year }}</span>
+        </p>
+      </div>
+
+      <!-- SLIDER DE BALANCE / PESOS -->
+      <div class="mb-4 bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/60 text-left">
+        <div class="flex justify-between items-center text-[11px] font-semibold mb-1">
+          <span :class="pesoSemilla < 50 ? 'text-indigo-400 font-bold' : 'text-slate-400'">🌱 Semillas: {{ 100 - pesoSemilla }}%</span>
+          <span :class="pesoSemilla > 50 ? 'text-emerald-400 font-bold' : 'text-slate-400'">⭐ Mis gustos: {{ pesoSemilla }}%</span>
+        </div>
+        <input 
+          type="range" 
+          min="0" 
+          max="100" 
+          v-model.number="pesoSemilla" 
+          @change="guardarPesoSemilla" 
+          class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
+        >
       </div>
 
       <audio 
@@ -66,20 +147,20 @@
         @volumechange="guardarVolumen"
         @loadedmetadata="aplicarVolumen"
         @play="aplicarVolumen"
-        class="w-full mb-5 rounded-lg"
+        class="w-full mb-4 rounded-lg"
       ></audio>
 
       <div class="grid grid-cols-2 gap-3">
         <button 
           @click="responder(false)" 
-          class="bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white font-bold py-4 rounded-xl text-base transition shadow-lg flex items-center justify-center gap-2 active:scale-95"
+          class="bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white font-bold py-3.5 rounded-xl text-base transition shadow-lg flex items-center justify-center gap-2 active:scale-95"
         >
           <span>✖</span>
           <span>Descartar</span>
         </button>
         <button 
           @click="responder(true)" 
-          class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold py-4 rounded-xl text-base transition shadow-lg flex items-center justify-center gap-2 active:scale-95"
+          class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold py-3.5 rounded-xl text-base transition shadow-lg flex items-center justify-center gap-2 active:scale-95"
         >
           <span>✔</span>
           <span>Me gusta</span>
@@ -87,7 +168,184 @@
       </div>
     </div>
 
-    <!-- PANTALLA DE BÚSQUEDA -->
+    <!-- PANTALLA DE SEMILLAS CON BUSCADOR CLASIFICADO -->
+    <div v-else-if="mostrandoSemillas" class="py-1">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-base font-bold text-slate-200">Gestor de Semillas</h3>
+        
+        <button 
+          @click="mostrandoSemillas = false" 
+          class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-slate-300 font-semibold transition active:scale-95"
+        >
+          ✕ Cerrar
+        </button>
+      </div>
+
+      <div class="relative mb-4">
+        <input 
+          v-model="inputSemilla" 
+          @input="buscarSugerenciasSemillas"
+          type="text" 
+          placeholder="Buscar artista, canción, género o década..." 
+          class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-indigo-500 text-white placeholder-slate-500 text-left"
+        >
+
+        <div v-if="cargandoSugerencias || tieneSugerencias" class="absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-h-64 overflow-y-auto z-50 text-left p-2 space-y-3">
+          
+          <div v-if="cargandoSugerencias" class="text-xs text-slate-400 text-center py-4 animate-pulse">
+            Buscando y clasificando...
+          </div>
+
+          <template v-else>
+            <div v-if="sugerenciasSemillas.decadas.length > 0">
+              <p class="text-[10px] font-bold text-amber-400 uppercase tracking-wider px-2 mb-1">📅 Décadas / Épocas</p>
+              <div 
+                v-for="(item, idx) in sugerenciasSemillas.decadas" 
+                :key="'dec-'+idx"
+                @click="seleccionarSemilla(item)"
+                class="p-2 hover:bg-slate-800 rounded-lg cursor-pointer flex justify-between items-center"
+              >
+                <span class="text-xs font-semibold text-slate-200">{{ item.valor }}</span>
+                <span class="text-[10px] bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-800/50">Añadir</span>
+              </div>
+            </div>
+
+            <div v-if="sugerenciasSemillas.generos.length > 0">
+              <p class="text-[10px] font-bold text-purple-400 uppercase tracking-wider px-2 mb-1">📻 Géneros Musicales</p>
+              <div 
+                v-for="(item, idx) in sugerenciasSemillas.generos" 
+                :key="'gen-'+idx"
+                @click="seleccionarSemilla(item)"
+                class="p-2 hover:bg-slate-800 rounded-lg cursor-pointer flex justify-between items-center"
+              >
+                <span class="text-xs font-semibold text-slate-200">{{ item.valor }}</span>
+                <span class="text-[10px] bg-purple-950 text-purple-300 px-1.5 py-0.5 rounded border border-purple-800/50">Añadir</span>
+              </div>
+            </div>
+
+            <div v-if="sugerenciasSemillas.artistas.length > 0">
+              <p class="text-[10px] font-bold text-indigo-400 uppercase tracking-wider px-2 mb-1">🎤 Artistas / Grupos</p>
+              <div 
+                v-for="item in sugerenciasSemillas.artistas" 
+                :key="'art-'+item.id"
+                @click="seleccionarSemilla(item)"
+                class="p-2 hover:bg-slate-800 rounded-lg cursor-pointer flex justify-between items-center"
+              >
+                <span class="text-xs font-semibold text-slate-200 truncate pr-2">{{ item.valor }}</span>
+                <span class="text-[10px] bg-indigo-950 text-indigo-300 px-1.5 py-0.5 rounded border border-indigo-800/50 flex-shrink-0">Añadir</span>
+              </div>
+            </div>
+
+            <div v-if="sugerenciasSemillas.canciones.length > 0">
+              <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider px-2 mb-1">🎵 Canciones Específicas</p>
+              <div 
+                v-for="item in sugerenciasSemillas.canciones" 
+                :key="'canc-'+item.id"
+                @click="seleccionarSemilla(item)"
+                class="p-2 hover:bg-slate-800 rounded-lg cursor-pointer flex justify-between items-center"
+              >
+                <div class="truncate mr-2">
+                  <p class="text-xs font-semibold text-slate-200 truncate">{{ item.trackName }}</p>
+                  <p class="text-[10px] text-slate-400 truncate">{{ item.artistName }}</p>
+                </div>
+                <span class="text-[10px] bg-emerald-950 text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-800/50 flex-shrink-0">Añadir</span>
+              </div>
+            </div>
+          </template>
+
+        </div>
+      </div>
+
+      <div class="max-h-56 overflow-y-auto space-y-2 pr-1 text-left">
+        <div 
+          v-for="(semilla, index) in semillas" 
+          :key="index" 
+          class="bg-slate-900 p-2.5 rounded-xl flex justify-between items-center border border-slate-700/70"
+        >
+          <div class="flex items-center gap-2 truncate pr-2">
+            <span class="text-[10px] px-2 py-0.5 rounded font-bold uppercase" :class="obtenerBadgeClase(semilla.tipo)">
+              {{ semilla.tipo }}
+            </span>
+            <span class="text-xs font-bold text-slate-200 truncate">{{ semilla.valor }}</span>
+          </div>
+          <button 
+            @click="eliminarSemilla(index)" 
+            class="bg-rose-950/80 hover:bg-rose-900 border border-rose-800/50 text-rose-300 font-bold px-2.5 py-1 text-xs rounded-lg transition flex-shrink-0 active:scale-95"
+          >
+            ✕
+          </button>
+        </div>
+        <p v-if="semillas.length === 0" class="text-xs text-slate-500 text-center py-6">No hay semillas activas. La app explorará de forma general.</p>
+      </div>
+
+      <!-- PANEL INFERIOR DE ACCIONES -->
+      <div class="mt-4 pt-3 border-t border-slate-700/60 flex flex-col gap-2">
+        <button 
+          @click="restaurarSemillas" 
+          class="text-xs text-slate-400 hover:text-slate-300 font-semibold py-1.5 transition w-full text-center"
+        >
+          Restaurar semillas por defecto
+        </button>
+        
+        <button 
+          v-if="semillas.length > 0"
+          @click="reiniciarSemillas" 
+          class="text-xs bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-rose-300 font-semibold py-2 px-3 rounded-xl transition w-full active:scale-95 flex items-center justify-center gap-1.5"
+        >
+          🗑️ Vaciar todas las semillas
+        </button>
+      </div>
+    </div>
+
+    <!-- GESTOR DE ARTISTAS BLOQUEADOS -->
+    <div v-else-if="mostrandoBloqueados" class="py-1">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-base font-bold text-slate-200">Artistas Bloqueados</h3>
+        <button 
+          @click="mostrandoBloqueados = false" 
+          class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-slate-300 font-semibold transition active:scale-95"
+        >
+          ✕ Cerrar
+        </button>
+      </div>
+
+      <div class="max-h-64 overflow-y-auto space-y-2 pr-1 text-left mb-4">
+        <div 
+          v-for="(artista, index) in artistasBloqueados" 
+          :key="index" 
+          class="bg-slate-900 p-2.5 rounded-xl flex justify-between items-center border border-slate-700/70"
+        >
+          <span class="text-xs font-bold text-slate-200 truncate pr-2">{{ artista }}</span>
+          <button 
+            @click="desbloquearArtista(index)" 
+            class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-bold px-2.5 py-1 text-xs rounded-lg transition flex-shrink-0 active:scale-95"
+          >
+            Permitir
+          </button>
+        </div>
+        <p v-if="artistasBloqueados.length === 0" class="text-xs text-slate-500 text-center py-6">No hay artistas bloqueados.</p>
+      </div>
+
+      <!-- PANEL INFERIOR DE ACCIONES -->
+      <div class="pt-2 border-t border-slate-700/60 flex flex-col gap-2">
+        <button 
+          v-if="artistasBloqueados.length > 0"
+          @click="reiniciarListaBloqueados" 
+          class="text-xs bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-rose-300 font-semibold py-2 px-3 rounded-xl transition w-full active:scale-95 flex items-center justify-center gap-1.5"
+        >
+          🗑️ Desbloquear todos
+        </button>
+
+        <button 
+          @click="mostrandoBloqueados = false" 
+          class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold px-3 py-2 rounded-lg transition w-full active:scale-95"
+        >
+          Volver
+        </button>
+      </div>
+    </div>
+
+    <!-- PANTALLA DE BÚSQUEDA DIRECTA -->
     <div v-else-if="mostrandoBuscador" class="py-1">
       <div class="flex justify-between items-center mb-4">
         <h3 class="text-base font-bold text-slate-200">Buscar canción</h3>
@@ -133,7 +391,51 @@
       </div>
     </div>
 
-    <!-- PANTALLA FINAL / EXPORTACIÓN DE LISTA -->
+    <!-- PANTALLA DE AJUSTES Y CONFIGURACIÓN -->
+    <div v-else-if="mostrandoAjustes" class="py-1">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-base font-bold text-slate-200">Ajustes de la Aplicación</h3>
+        <button 
+          @click="mostrandoAjustes = false" 
+          class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-slate-300 font-semibold transition active:scale-95"
+        >
+          ✕ Cerrar
+        </button>
+      </div>
+
+      <div class="space-y-3 mb-6 text-left">
+        <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+          <h4 class="text-xs font-bold text-slate-300 mb-1">Resumen de Datos</h4>
+          <div class="text-[11px] text-slate-400 space-y-1">
+            <p>• Canciones guardadas: <span class="text-emerald-400 font-bold">{{ aceptadas.length }}</span></p>
+            <p>• Artistas bloqueados: <span class="text-rose-400 font-bold">{{ artistasBloqueados.length }}</span></p>
+            <p>• Semillas activas: <span class="text-amber-400 font-bold">{{ semillas.length }}</span></p>
+          </div>
+        </div>
+
+        <!-- ZONA DE DANGER ZONE / REINICIO CRÍTICO -->
+        <div class="bg-rose-950/20 border border-rose-900/40 p-3 rounded-xl space-y-2">
+          <h4 class="text-xs font-bold text-rose-300">Zona de Restablecimiento</h4>
+          <p class="text-[11px] text-slate-400">Esta acción borrará de forma permanente las semillas, los bloqueos, las canciones guardadas y el historial.</p>
+          
+          <button 
+            @click="reiniciarTodo" 
+            class="text-xs bg-rose-950/80 hover:bg-rose-900 border border-rose-800 text-rose-200 font-semibold py-2.5 px-3 rounded-xl transition w-full active:scale-95 flex items-center justify-center gap-1.5 mt-2"
+          >
+            ⚠️ Restablecer aplicación por completo
+          </button>
+        </div>
+      </div>
+
+      <button 
+        @click="mostrandoAjustes = false" 
+        class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold px-3 py-2 rounded-xl transition w-full active:scale-95"
+      >
+        Volver
+      </button>
+    </div>
+
+    <!-- PANTALLA FINAL / EXPORTACIÓN -->
     <div v-else-if="terminado" class="py-1">
       <div class="flex items-center justify-between mb-3">
         <h2 class="text-lg font-bold text-emerald-400">Canciones Guardadas</h2>
@@ -163,35 +465,39 @@
         <p v-if="aceptadas.length === 0" class="text-xs text-slate-500 text-center py-6">La lista está vacía.</p>
       </div>
 
+      <!-- EXPORTAR LISTA -->
       <div class="grid grid-cols-2 gap-2 mb-4">
         <button 
           @click="copiarLista" 
           :disabled="aceptadas.length === 0"
-          class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 font-bold py-3 rounded-xl text-xs transition shadow-lg active:scale-95"
+          class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 font-bold py-3 rounded-xl text-xs transition shadow-lg active:scale-95 text-white"
         >
           📋 Copiar Lista
         </button>
         <button 
           @click="descargarArchivoTxt" 
           :disabled="aceptadas.length === 0"
-          class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 font-bold py-3 rounded-xl text-xs transition shadow-lg active:scale-95"
+          class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 font-bold py-3 rounded-xl text-xs transition shadow-lg active:scale-95 text-white"
         >
           📥 Descargar .txt
         </button>
       </div>
 
-      <div class="flex justify-between items-center pt-2 border-t border-slate-700/60">
+      <!-- PANEL INFERIOR SEGURO -->
+      <div class="pt-3 border-t border-slate-700/60 space-y-2">
+        <button 
+          v-if="aceptadas.length > 0"
+          @click="vaciarListaAceptadas" 
+          class="text-xs bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-rose-300 font-semibold py-2 px-3 rounded-xl transition w-full active:scale-95 flex items-center justify-center gap-1.5"
+        >
+          🗑️ Vaciar solo lista guardada
+        </button>
+
         <button 
           @click="terminado = false" 
-          class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold px-3 py-2 rounded-lg transition active:scale-95"
+          class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold px-3 py-2.5 rounded-xl transition w-full active:scale-95"
         >
-          ◀ Volver a elegir
-        </button>
-        <button 
-          @click="reiniciar" 
-          class="text-xs text-rose-400 hover:text-rose-300 font-semibold px-2 py-2 transition"
-        >
-          🗑 Reiniciar lista
+          ◀ Volver a la reproducción
         </button>
       </div>
     </div>
@@ -199,7 +505,7 @@
     <!-- CARGANDO O ERROR DE BÚSQUEDA -->
     <div v-else class="py-12 flex flex-col items-center justify-center">
       <template v-if="errorCarga">
-        <p class="text-rose-400 text-sm mb-4">No se han encontrado más canciones con tus filtros actuales.</p>
+        <p class="text-rose-400 text-sm mb-4">No se han encontrado más canciones disponibles.</p>
         <button @click="SiguienteCancion" class="bg-indigo-600 hover:bg-indigo-500 font-bold px-4 py-2.5 rounded-xl text-xs transition active:scale-95">
           🔄 Reintentar búsqueda
         </button>
@@ -220,275 +526,7 @@
           .catch(err => console.warn('Error registrando Service Worker:', err));
       });
     }
-
-    const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
-
-    createApp({
-      setup() {
-        const semillas = [
-          "Lady Gaga", 
-          "Pereza", 
-          "Celtas Cortos", 
-          "Belinda Carlisle", 
-          "Mägo de Oz", 
-          "Pet Shop Boys", 
-          "Bruce Springsteen", 
-          "Nena Daconte", 
-          "El Canto del Loco", 
-          "Coldplay", 
-          "David Bowie", 
-          "ABBA", 
-          "Blondie", 
-          "Madonna", 
-          "Cher", 
-          "Amaral", 
-          "Adele", 
-          "La Oreja de Van Gogh"
-        ];
-        
-        // Géneros de reserva si se rechaza masivamente todo
-        const generosReserva = ["pop", "rock", "indie", "spanish pop", "80s pop"];
-
-        const aceptadas = ref(JSON.parse(localStorage.getItem('canciones_aceptadas') || '[]'));
-        const rechazadas = ref(JSON.parse(localStorage.getItem('canciones_rechazadas') || '[]'));
-        
-        const cancionActual = ref(null);
-        const terminado = ref(false);
-        const mostrandoBuscador = ref(false);
-        const textoBusqueda = ref('');
-        const resultadosBusqueda = ref([]);
-        const buscando = ref(false);
-        const errorCarga = ref(false);
-        const audioPlayer = ref(null);
-
-        const nivelVolumen = ref(parseFloat(localStorage.getItem('volumen_reproductor') ?? '0.5'));
-
-        const guardarVolumen = () => {
-          if (audioPlayer.value) {
-            nivelVolumen.value = audioPlayer.value.volume;
-            localStorage.setItem('volumen_reproductor', nivelVolumen.value.toString());
-          }
-        };
-
-        const aplicarVolumen = () => {
-          if (audioPlayer.value) {
-            audioPlayer.value.volume = nivelVolumen.value;
-          }
-        };
-
-        watch(cancionActual, () => {
-          nextTick(() => {
-            aplicarVolumen();
-          });
-        });
-
-        const fetchConTimeout = async (url, timeoutMs = 4000) => {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), timeoutMs);
-          try {
-            const res = await fetch(url, { signal: controller.signal });
-            clearTimeout(timer);
-            return res;
-          } catch (e) {
-            clearTimeout(timer);
-            throw e;
-          }
-        };
-
-        const buscarCancion = async (termino, esArtista = true) => {
-          try {
-            const attrParam = esArtista ? '&attribute=artistTerm' : '';
-            const res = await fetchConTimeout(
-              `https://itunes.apple.com/search?term=${encodeURIComponent(termino)}&entity=song${attrParam}&limit=50`
-            );
-            const data = await res.json();
-            
-            if (!data.results) return null;
-
-            const candidatas = data.results.filter(item => 
-              !aceptadas.value.some(a => a.trackId === item.trackId) &&
-              !rechazadas.value.some(r => r.trackId === item.trackId) &&
-              item.previewUrl
-            );
-
-            if (candidatas.length > 0) {
-              return candidatas[Math.floor(Math.random() * candidatas.length)];
-            }
-          } catch (e) {
-            console.warn(`Error consultando iTunes para: ${termino}`, e);
-          }
-          return null;
-        };
-
-        const ejecutarBusquedaManual = async () => {
-          if (!textoBusqueda.value.trim()) return;
-          buscando.value = true;
-          resultadosBusqueda.value = [];
-
-          try {
-            const res = await fetchConTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(textoBusqueda.value)}&entity=song&limit=25`);
-            const data = await res.json();
-            resultadosBusqueda.value = (data.results || []).filter(item => 
-              !aceptadas.value.some(a => a.trackId === item.trackId) &&
-              item.previewUrl
-            );
-          } catch (e) {
-            console.error("Error en búsqueda manual", e);
-          } finally {
-            buscando.value = false;
-          }
-        };
-
-        const cargarEnReproductor = (item) => {
-          cancionActual.value = {
-            trackId: item.trackId,
-            trackName: item.trackName,
-            artistName: item.artistName,
-            previewUrl: item.previewUrl,
-            artwork: item.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '400x400bb') : ''
-          };
-          mostrandoBuscador.value = false;
-          terminado.value = false;
-        };
-
-        const SiguienteCancion = async () => {
-          cancionActual.value = null;
-          errorCarga.value = false;
-
-          let tema = null;
-          let intentos = 0;
-          const maxIntentos = 5;
-
-          const n = aceptadas.value.length;
-          const probabilidadAceptadas = 0.95 * (1 - Math.exp(-0.06 * n));
-
-          // 1. Intentos con la lógica probabilística estándar
-          while (!tema && intentos < maxIntentos) {
-            intentos++;
-            let terminoBusqueda = "";
-
-            if (n > 0 && Math.random() < probabilidadAceptadas) {
-              const cancionAzar = aceptadas.value[Math.floor(Math.random() * aceptadas.value.length)];
-              terminoBusqueda = cancionAzar.artistName;
-            } else {
-              terminoBusqueda = semillas[Math.floor(Math.random() * semillas.length)];
-            }
-
-            tema = await buscarCancion(terminoBusqueda, true);
-          }
-
-          // 2. Fallback A: Barrido general por todas las semillas
-          if (!tema) {
-            const semillasShuffled = [...semillas].sort(() => 0.5 - Math.random());
-            for (const semilla of semillasShuffled) {
-              tema = await buscarCancion(semilla, true);
-              if (tema) break;
-            }
-          }
-
-          // 3. Fallback B: Búsqueda amplia por género si se han rechazado todas las semillas
-          if (!tema) {
-            const generosShuffled = [...generosReserva].sort(() => 0.5 - Math.random());
-            for (const genero of generosShuffled) {
-              tema = await buscarCancion(genero, false);
-              if (tema) break;
-            }
-          }
-
-          if (tema) {
-            cancionActual.value = {
-              trackId: tema.trackId,
-              trackName: tema.trackName,
-              artistName: tema.artistName,
-              previewUrl: tema.previewUrl,
-              artwork: tema.artworkUrl100 ? tema.artworkUrl100.replace('100x100bb', '400x400bb') : ''
-            };
-          } else {
-            errorCarga.value = true;
-          }
-        };
-
-        const responder = (acepta) => {
-          if (!cancionActual.value) return;
-
-          if (acepta) {
-            aceptadas.value.push(cancionActual.value);
-            localStorage.setItem('canciones_aceptadas', JSON.stringify(aceptadas.value));
-          } else {
-            rechazadas.value.push(cancionActual.value);
-            localStorage.setItem('canciones_rechazadas', JSON.stringify(rechazadas.value));
-          }
-          
-          SiguienteCancion();
-        };
-
-        const eliminarDeAceptadas = (trackId) => {
-          aceptadas.value = aceptadas.value.filter(item => item.trackId !== trackId);
-          localStorage.setItem('canciones_aceptadas', JSON.stringify(aceptadas.value));
-        };
-
-        const listaFormateada = computed(() => {
-          return aceptadas.value.map(c => `${c.artistName} - ${c.trackName}`).join('\n');
-        });
-
-        const copiarLista = () => {
-          if (!listaFormateada.value) return;
-          navigator.clipboard.writeText(listaFormateada.value);
-          alert("¡Lista copiada al portapapeles!");
-        };
-
-        const descargarArchivoTxt = () => {
-          if (!listaFormateada.value) return;
-          const blob = new Blob([listaFormateada.value], { type: 'text/plain;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const enlace = document.createElement('a');
-          enlace.href = url;
-          enlace.download = 'lista_canciones.txt';
-          document.body.appendChild(enlace);
-          enlace.click();
-          document.body.removeChild(enlace);
-          URL.revokeObjectURL(url);
-        };
-
-        const reiniciar = () => {
-          if (confirm("¿Seguro que quieres borrar la lista guardada y empezar de cero?")) {
-            localStorage.removeItem('canciones_aceptadas');
-            localStorage.removeItem('canciones_rechazadas');
-            aceptadas.value = [];
-            rechazadas.value = [];
-            terminado.value = false;
-            SiguienteCancion();
-          }
-        };
-
-        onMounted(() => {
-          SiguienteCancion();
-        });
-
-        return {
-          cancionActual,
-          aceptadas,
-          terminado,
-          mostrandoBuscador,
-          textoBusqueda,
-          resultadosBusqueda,
-          buscando,
-          errorCarga,
-          SiguienteCancion,
-          ejecutarBusquedaManual,
-          cargarEnReproductor,
-          responder,
-          eliminarDeAceptadas,
-          listaFormateada,
-          copiarLista,
-          descargarArchivoTxt,
-          reiniciar,
-          audioPlayer,
-          guardarVolumen,
-          aplicarVolumen
-        };
-      }
-    }).mount('#app');
   </script>
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>
